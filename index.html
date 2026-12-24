@@ -240,7 +240,7 @@ document.addEventListener('click',e=>{
   else if(t.c)chiedi(t.c);
 });
 async function aggiorna(forza){
-  if(document.hidden)return;
+  if(document.hidden&&S&&!forza)return;
   try{const n=await rpc('stato_gara'),j=JSON.stringify(n);if(j===ultimo&&!forza)return;const prima=S;ultimo=j;S=n;
     if(prima&&!prima.svelata&&n.svelata)vista='finale';render()}catch(e){if(!S)throw e}
 }

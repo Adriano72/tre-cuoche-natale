@@ -158,8 +158,7 @@ dialog .pieno{margin-top:16px}
 const API='https://dsbdtaddqgdrfuzryqwz.supabase.co/rest/v1/rpc/', KEY='sb_publishable_nm9Hp8X8XdCo6Yvw6ul3bw_7i_80j8z';
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('tc-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('tc-'+k,JSON.stringify(v))}catch{}}};
-const PORTATE=[['antipasto','Antipasti','gli antipasti'],['primo','Primo','il primo'],['secondo','Secondi','i secondi'],['dolce','Dolce','il dolce']];
-const PLURALI={primo:['Primi','i primi'],dolce:['Dolci','i dolci'],antipasto:['Antipasto',"l'antipasto"],secondo:['Secondo','il secondo']};
+const PORTATE=[['antipasto','Antipasto',"l'antipasto",'Antipasti','gli antipasti'],['primo','Primo','il primo','Primi','i primi'],['secondo','Secondo','il secondo','Secondi','i secondi'],['contorno','Contorno','il contorno','Contorni','i contorni'],['dolce','Dolce','il dolce','Dolci','i dolci']];
 const BEAN='<svg class="fagiolo" viewBox="0 0 60 46" preserveAspectRatio="none" aria-hidden="true"><path d="M9 9C17-1 30 5 38 5c12 0 20 7 19 20-1 12-10 18-21 17-7-1-9-5-16-4C9 40 2 34 2 24 2 18 5 13 9 9z" fill="#8E1723"/><path d="M12 13c4-5 9-5 14-4M44 11c5 2 8 6 7 12M12 30c3 3 7 3 10 2M41 36c4 0 7-2 9-5" stroke="#E08C93" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
 let S=null, io=store.get('io',null), vista=null, bozze=store.get('bozze',{}), miei=store.get('miei',{}), appena=null, ultimo='';
 
@@ -174,7 +173,7 @@ const num=n=>n.toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDi
 const elenco=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a.at(-1);
 const votato=(id,p)=>S.votanti.some(v=>v[0]===id&&v[1]===p);
 const piatti=(d,p)=>S.piatti.filter(x=>x.data===d&&(!p||x.portata===p));
-const nomePortata=(k,n)=>{const p=PORTATE.find(x=>x[0]===k),plur=k==='antipasto'||k==='secondo';return (n>1)===plur?[p[1],p[2]]:PLURALI[k]};
+const nomePortata=(k,n)=>PORTATE.find(x=>x[0]===k).slice(n>1?3:1);
 const chiave=id=>io+'|'+id;
 
 function render(){
@@ -243,10 +242,10 @@ function finale(){
 
   // portata per portata
   h+='<h2 class="capitolo">Portata per portata</h2><p>Chi ha vinto ogni sfida, dal primo all\'ultimo.</p>';
-  for(const[k]of PORTATE){const l=pp.filter(p=>p.portata===k);if(l.length)h+=box({antipasto:'Miglior antipasto',primo:'Miglior primo',secondo:'Miglior secondo',dolce:'Miglior dolce'}[k],posizioni(l).map(p=>riga(p,p.nome,cu(p))).join(''))}
+  for(const[k,nome]of PORTATE){const l=pp.filter(p=>p.portata===k);if(l.length)h+=box('Miglior '+nome.toLowerCase(),posizioni(l).map(p=>riga(p,p.nome,cu(p))).join(''))}
   const cel=cc.map(c=>PORTATE.map(([k])=>{const l=pp.filter(p=>p.cuoca===c.nome&&p.portata===k),n=l.reduce((a,p)=>a+p.voti,0);return n?l.reduce((a,p)=>a+p.somma,0)/n:null}));
   const max=PORTATE.map((_,i)=>Math.max(...cel.map(r=>r[i]??-1)));
-  h+=box('Testa a testa',`<table><caption>Media di ogni cuoca. In evidenza la migliore della portata.</caption><thead><tr><td style="border:0"></td><th scope="col">Antipasti</th><th scope="col">Primi</th><th scope="col">Secondi</th><th scope="col">Dolci</th></tr></thead><tbody>${cc.map((c,r)=>`<tr><th scope="row">${esc(c.nome)}</th>${cel[r].map((v,i)=>`<td class="${v!==null&&Math.abs(v-max[i])<1e-9?'top':''}">${v===null?'–':num(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+  h+=box('Testa a testa',`<table><caption>Media di ogni cuoca. In evidenza la migliore della portata.</caption><thead><tr><td style="border:0"></td>${cc.map(c=>`<th scope="col">${esc(c.nome)}</th>`).join('')}</tr></thead><tbody>${PORTATE.map((p,i)=>`<tr><th scope="row">${p[3]}</th>${cel.map(r=>`<td class="${r[i]!==null&&Math.abs(r[i]-max[i])<1e-9?'top':''}">${r[i]===null?'–':num(r[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
 
   // premi
   const st=S.stat||{},seri=pp.filter(p=>p.voti>=3);

@@ -134,7 +134,7 @@ td.top{background:#FFE9CB;font-weight:800;color:var(--rosso-scuro)}
 .barre>div{text-align:center;font-size:14px;font-weight:600;line-height:1.3}
 .barre i{display:block;background:var(--rosso);border-radius:3px 3px 0 0;}
 .barre small{display:block;border-top:2px solid var(--inchiostro);font-size:15px;font-weight:700;padding-top:3px}
-.nota{padding:14px 16px 0;font-weight:650}
+.regola{padding:12px 16px 14px;border-top:1px solid var(--riga);font-size:15px;color:var(--muto)}
 dialog{border:0;border-radius:8px;padding:24px 20px 20px;width:min(420px,calc(100vw - 32px));margin:auto;color:var(--inchiostro);background:#fff}
 dialog::backdrop{background:rgba(6,30,23,.78)}
 dialog h2{font-size:27px;color:var(--rosso)}
@@ -218,7 +218,9 @@ function giorno(g){
 function classifica(){
   const r=new Map((S.risultati||[]).map(x=>[x.id,x]));
   const pp=S.piatti.map(p=>({...p,somma:0,voti:0,...r.get(p.id),cuoca:S.giornate.find(g=>g.data===p.data).cuoca})).filter(p=>p.voti).map(p=>({...p,media:p.somma/p.voti})).sort((a,b)=>b.media-a.media);
-  const cc=S.giornate.map(g=>{const l=pp.filter(p=>p.data===g.data),v=l.reduce((a,p)=>a+p.voti,0);return{nome:g.cuoca,titolo:g.titolo,voti:v,media:v?l.reduce((a,p)=>a+p.somma,0)/v:0}}).filter(c=>c.voti).sort((a,b)=>b.media-a.media);
+  // ogni portata vale uguale: media dei piatti -> media della portata -> media delle portate
+  const med=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const cc=S.giornate.map(g=>{const portate=PORTATE.map(([k])=>med(pp.filter(p=>p.data===g.data&&p.portata===k).map(p=>p.media)));return{nome:g.cuoca,titolo:g.titolo,portate,media:med(portate.filter(x=>x!==null))}}).filter(c=>c.media!==null).sort((a,b)=>b.media-a.media);
   return{pp,cc};
 }
 const primi=a=>a.filter(x=>Math.abs(x.media-a[0].media)<1e-9);
@@ -238,12 +240,12 @@ function finale(){
   // tutti i pari merito rispetto al valore migliore di f (dir 1 = massimo, -1 = minimo)
   const top=(l,f,dir=1)=>{if(!l.length)return[];const m=Math.max(...l.map(x=>dir*f(x)));return l.filter(x=>Math.abs(dir*f(x)-m)<1e-6)};
   const volte=(n,s,p)=>n+' '+(n===1?s:p);
-  h+=box('Le cuoche',posizioni(cc).map(c=>riga(c,c.nome,c.titolo)).join(''));
+  h+=box('Le cuoche',posizioni(cc).map(c=>riga(c,c.nome,c.titolo)).join('')+'<p class="regola">Ogni portata conta uguale: il punteggio è la media tra antipasti, primi, secondi, contorni e dolci, qualunque sia il numero di piatti.</p>');
 
   // portata per portata
   h+='<h2 class="capitolo">Portata per portata</h2><p>Chi ha vinto ogni sfida, dal primo all\'ultimo.</p>';
   for(const[k,nome]of PORTATE){const l=pp.filter(p=>p.portata===k);if(l.length)h+=box('Miglior '+nome.toLowerCase(),posizioni(l).map(p=>riga(p,p.nome,cu(p))).join(''))}
-  const cel=cc.map(c=>PORTATE.map(([k])=>{const l=pp.filter(p=>p.cuoca===c.nome&&p.portata===k),n=l.reduce((a,p)=>a+p.voti,0);return n?l.reduce((a,p)=>a+p.somma,0)/n:null}));
+  const cel=cc.map(c=>c.portate);
   const max=PORTATE.map((_,i)=>Math.max(...cel.map(r=>r[i]??-1)));
   h+=box('Testa a testa',`<table><caption>Media di ogni cuoca. In evidenza la migliore della portata.</caption><thead><tr><td style="border:0"></td>${cc.map(c=>`<th scope="col">${esc(c.nome)}</th>`).join('')}</tr></thead><tbody>${PORTATE.map((p,i)=>`<tr><th scope="row">${p[3]}</th>${cel.map(r=>`<td class="${r[i]!==null&&Math.abs(r[i]-max[i])<1e-9?'top':''}">${r[i]===null?'–':num(r[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
 
